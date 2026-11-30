@@ -22,6 +22,7 @@
 #include "ObjectAccessor.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "ReputationMgr.h"
 #include "ScriptMgr.h"
 #include <algorithm>
 #include <cctype>
@@ -53,6 +54,7 @@ namespace
         uint32 lookBytes = 0;            // the chosen values, kept while swapped
         uint8  lookFacial = 0;
         uint32 fakeLangSpell = 0;        // the language spell the CLIENT has been told it knows (see SyncClientLanguage)
+        uint32 fixToken = 0;             // identifies the running ScheduleFactionDisplayFix sequence; a newer one (or a reset) makes the older steps do nothing
     };
     std::unordered_map<ObjectGuid, Look> g_looks;
 
@@ -221,6 +223,67 @@ namespace
         }, Milliseconds(700));
     }
 
+    // REPUTATION / FACTION COLORS. The client works out the standings (and with them the colors of friendly / hostile NPCs) from the race value it holds, and only redoes that when
+    // it gets the reputation list again: after `.look reset` (or a look of the same faction) the race was right again but your own faction's NPCs stayed red and the reputation
+    // panel stayed Hostile until a relog (seen in testing; the server's values were never wrong). So the list is sent again a moment after the race value changed back.
+    void ScheduleReputationRefresh(Player* player)
+    {
+        ObjectGuid const guid = player->GetGUID();
+        player->m_Events.AddEventAtOffset([guid]()
+        {
+            if (Player* p = ObjectAccessor::FindPlayer(guid))
+            {
+                p->GetReputationMgr().SendInitialReputations();
+                p->GetReputationMgr().SendForceReactions();
+            }
+        }, Milliseconds(900));
+    }
+
+    // FACTION DISPLAY AFTER A MAP CHANGE. With a look of the OTHER faction, the client works the standings out from the race value whenever it enters a world (zone / instance /
+    // battleground change): your own faction's NPCs showed red and the reputation panel showed Hostile (seen in testing; it does not happen when morphing in place, and a reset or
+    // a relog clears it). To get your TRUE faction shown, a moment after the map change the client is shown the real race value, sent the reputation list (it computes the
+    // standings with the real race), and then gets the look's race value back; it does not recompute when the value changes back. Cost: for about a second the skin textures look
+    // wrong and a typed line can be refused. Every step checks that the same look is still active.
+    void ScheduleFactionDisplayFix(Player* player, Look& look)
+    {
+        if (!look.shownRace || Player::TeamIdForRace(look.shownRace) == Player::TeamIdForRace(player->getRace(true)))
+            return;
+        uint32 const token = ++look.fixToken;
+        ObjectGuid const guid = player->GetGUID();
+        auto step = [guid, token](auto&& action)
+        {
+            return [guid, token, action]()
+            {
+                Player* p = ObjectAccessor::FindPlayer(guid);
+                auto it = g_looks.find(guid);
+                if (p && it != g_looks.end() && it->second.fixToken == token && it->second.shownRace)
+                    action(p, it->second);
+            };
+        };
+        // 1: the real race value
+        player->m_Events.AddEventAtOffset(step([](Player* p, Look&) { p->SetByteValue(UNIT_FIELD_BYTES_0, 0, p->getRace(true)); }), Milliseconds(1500));
+        // 2: the reputation list, now worked out with the real race
+        player->m_Events.AddEventAtOffset(step([](Player* p, Look&)
+        {
+            p->GetReputationMgr().SendInitialReputations();
+            p->GetReputationMgr().SendForceReactions();
+        }), Milliseconds(2200));
+        // 3: the look's race value again (the skin follows the model), and the borrowed language once more so the chat works
+        player->m_Events.AddEventAtOffset(step([](Player* p, Look& l)
+        {
+            p->SetByteValue(UNIT_FIELD_BYTES_0, 0, l.shownRace);
+            if (l.fakeLangSpell)
+            {
+                ObjectGuid const g = p->GetGUID();
+                p->m_Events.AddEventAtOffset([g, spell = l.fakeLangSpell]()
+                {
+                    if (Player* q = ObjectAccessor::FindPlayer(g))
+                        q->SendLearnPacket(spell, true);
+                }, Milliseconds(700));
+            }
+        }), Milliseconds(2900));
+    }
+
     void SyncClientLanguage(Player* player, Look& look)
     {
         uint32 need = 0;
@@ -280,6 +343,7 @@ public:
         player->SetByteValue(UNIT_FIELD_BYTES_0, 0, player->getRace());
         player->InitDisplayIds();
         ScheduleClientLanguage(player, fakeLang, 0);          // the client forgets the borrowed language (a moment after the race byte is back)
+        ScheduleReputationRefresh(player);                    // and works out your standings / NPC colors again
     }
 
     static bool HandleChangeRace(ChatHandler* handler, Optional<std::vector<std::string_view>> maybeArgs)
@@ -648,6 +712,10 @@ public:
             // on the new model (found in the first in-game test). Only creatures read this byte on the server; a player's race for spells, factions and the save is m_race / m_realRace.
             player->SetByteValue(UNIT_FIELD_BYTES_0, 0, race);
             SyncClientLanguage(player, look);
+            ++look.fixToken;                            // a running faction-display sequence of the previous look must not touch this one
+            if (Player::TeamIdForRace(race) == Player::TeamIdForRace(realRace))
+                ScheduleReputationRefresh(player);      // back to a race of your own faction: the standings are worked out right again. NEVER for the other faction: the client
+                                                        // computes them from the race value whenever it receives this list, so sending it then would make them wrong at once
         }
         Put(player, look, f);
         if (!sameAsShown)
@@ -793,6 +861,7 @@ public:
         uint32 const spell = it->second.fakeLangSpell;
         player->SendLearnPacket(spell, true);
         ScheduleClientLanguage(player, 0, spell);
+        ScheduleFactionDisplayFix(player, it->second);      // and your true faction's standings / NPC colors (the client counted them with the look's race)
     }
 
     // While the look is a race of the OTHER faction the client sends in that faction's language (see SyncClientLanguage): let it pass here ...
