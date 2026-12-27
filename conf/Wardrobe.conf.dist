@@ -1,7 +1,7 @@
 [worldserver]
 
 ###################################################################################################
-# WARDROBE: .wardrobe (a temporary look, and the real race / faction change)  (change how your character looks, temporarily)
+# WARDROBE: .wardrobe  (change how your character looks, temporarily)
 ###################################################################################################
 
 #
@@ -43,30 +43,3 @@ Wardrobe.AllowOppositeFaction = 1
 #     Default:     0
 #
 Wardrobe.AllowInBattleground = 0
-
-###################################################################################################
-# .changerace / .changefaction / .changename (the REAL, permanent change, offered at the character selection screen)
-# They do for the player what the GM commands `.character changerace` / `changefaction` / `rename` do: they set the "change at next login" flag.
-###################################################################################################
-
-#
-# Wardrobe.ChangeRace.Enable
-# Wardrobe.ChangeFaction.Enable
-# Wardrobe.ChangeName.Enable
-#     Description: Switch each of the real-change commands (.changerace, .changefaction, .changename) on or off, one switch each.
-#     Default:     0
-#
-Wardrobe.ChangeRace.Enable = 0
-Wardrobe.ChangeFaction.Enable = 0
-Wardrobe.ChangeName.Enable = 0
-
-#
-# Wardrobe.ChangeRace.Cost
-# Wardrobe.ChangeFaction.Cost
-# Wardrobe.ChangeName.Cost
-#     Description: Copper charged when the player asks for the change (10000 = 1 gold; 0 = free). It is NOT refunded if the player withdraws the change or does not use it.
-#     Default:     0
-#
-Wardrobe.ChangeRace.Cost = 0
-Wardrobe.ChangeFaction.Cost = 0
-Wardrobe.ChangeName.Cost = 0

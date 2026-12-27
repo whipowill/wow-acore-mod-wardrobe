@@ -1,4 +1,4 @@
-// Wardrobe: `.wardrobe ...` is a TEMPORARY look; `.changerace` / `.changefaction` / `.changename` are the REAL changes (offered at the character selection screen).
+// Wardrobe: `.wardrobe ...` is a TEMPORARY look. (The real race / faction / name change is in the module Delegated.)
 //
 // .wardrobe: change how your character looks (race, gender, hair ...), temporarily.
 //
@@ -16,7 +16,6 @@
 #include "ModWardrobe.h"
 #include "Chat.h"
 #include "Config.h"
-#include "DatabaseEnv.h"
 #include "DBCStores.h"
 #include "GameTime.h"
 #include "ObjectAccessor.h"
@@ -191,11 +190,7 @@ namespace
             cost ? std::to_string(cost) + " copper" : std::string("nothing"),
             sConfigMgr->GetOption<bool>("Wardrobe.AllowOppositeFaction", true) ? "allowed" : "not allowed",
             sConfigMgr->GetOption<bool>("Wardrobe.AllowInBattleground", false) ? "allowed" : "not allowed");
-        auto const on = [](char const* key) { return sConfigMgr->GetOption<bool>(key, false) ? "ON" : "off"; };
-        handler->PSendSysMessage("Switched on here: .wardrobe {} | .changerace {} | .changefaction {} | .changename {}", on("Wardrobe.Look.Enable"), on("Wardrobe.ChangeRace.Enable"),
-            on("Wardrobe.ChangeFaction.Enable"), on("Wardrobe.ChangeName.Enable"));
         handler->SendSysMessage("Not possible while mounted, shapeshifted or transformed. .wardrobe never changes your real race, gender, faction or spells.");
-        handler->SendSysMessage("|cff66ccffThe REAL change|r (permanent, like the paid service): .changerace / .changefaction / .changename, then log out to the character selection screen and confirm there. Add 'cancel' to withdraw it.");
     }
 
     // LANGUAGE. The client builds its list of speakable languages from the race byte plus the languages the character really knows: an orc look on a night elf gives an
@@ -304,8 +299,6 @@ namespace
 
 void Info(ChatHandler* handler, Player* player);
 
-bool WardrobeChangeFlag(ChatHandler* handler, std::vector<std::string_view> const& rest, AtLoginFlags flag, char const* what, std::string const& key);
-
 class WardrobeCommand : public CommandScript
 {
 public:
@@ -316,9 +309,6 @@ public:
         static ChatCommandTable commandTable =
         {
             { "wardrobe",      HandleLook,          SEC_PLAYER, Console::No },
-            { "changerace",    HandleChangeRace,    SEC_PLAYER, Console::No },
-            { "changefaction", HandleChangeFaction, SEC_PLAYER, Console::No },
-            { "changename",    HandleChangeName,    SEC_PLAYER, Console::No },
         };
         return commandTable;
     }
@@ -344,24 +334,6 @@ public:
         player->InitDisplayIds();
         ScheduleClientLanguage(player, fakeLang, 0);          // the client forgets the borrowed language (a moment after the race byte is back)
         ScheduleReputationRefresh(player);                    // and works out your standings / NPC colors again
-    }
-
-    static bool HandleChangeRace(ChatHandler* handler, Optional<std::vector<std::string_view>> maybeArgs)
-    {
-        std::vector<std::string_view> args = maybeArgs ? std::move(*maybeArgs) : std::vector<std::string_view>{};   // zero arguments are allowed (a plain std::vector argument must have at least one)
-        return WardrobeChangeFlag(handler, args, AT_LOGIN_CHANGE_RACE, "race", "Wardrobe.ChangeRace");
-    }
-
-    static bool HandleChangeFaction(ChatHandler* handler, Optional<std::vector<std::string_view>> maybeArgs)
-    {
-        std::vector<std::string_view> args = maybeArgs ? std::move(*maybeArgs) : std::vector<std::string_view>{};   // zero arguments are allowed (a plain std::vector argument must have at least one)
-        return WardrobeChangeFlag(handler, args, AT_LOGIN_CHANGE_FACTION, "faction", "Wardrobe.ChangeFaction");
-    }
-
-    static bool HandleChangeName(ChatHandler* handler, Optional<std::vector<std::string_view>> maybeArgs)
-    {
-        std::vector<std::string_view> args = maybeArgs ? std::move(*maybeArgs) : std::vector<std::string_view>{};   // zero arguments are allowed (a plain std::vector argument must have at least one)
-        return WardrobeChangeFlag(handler, args, AT_LOGIN_RENAME, "name", "Wardrobe.ChangeName");
     }
 
     static bool HandleLook(ChatHandler* handler, Optional<std::vector<std::string_view>> maybeArgs)
@@ -779,68 +751,6 @@ void Info(ChatHandler* handler, Player* player)
         List(Values(hairs, true, [](CharSectionsEntry const*) { return true; })),
         List(Values(hairs, false, [&](CharSectionsEntry const* e) { return e->VariationIndex == f.hair; })),
         List(Values(beards, true, [](CharSectionsEntry const*) { return true; })));
-}
-
-// .changerace / .changefaction / .changename: the same thing the GM commands `.character changerace` / `changefaction` / `rename` do, for yourself.
-// They set the character's "at login" flag (AT_LOGIN_CHANGE_RACE / AT_LOGIN_CHANGE_FACTION). Nothing changes now: after you log out to the CHARACTER SELECTION
-// screen the game offers the change there (you choose the new race, name and looks, and confirm in that dialog). The core does the real work and its own checks
-// (guild leader, arena teams, items, reputation, quests ...) when you accept. `cancel` takes the flag away again.
-bool WardrobeChangeFlag(ChatHandler* handler, std::vector<std::string_view> const& rest, AtLoginFlags flag, char const* what, std::string const& key)
-{
-    Player* player = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
-    if (!player)
-        return false;
-    std::string const cmd = std::string(".change") + what;
-    if (!sConfigMgr->GetOption<bool>(key + ".Enable", false))
-    {
-        handler->PSendSysMessage("A {} change is not offered on this server.", what);
-        return true;
-    }
-
-    std::string const word = rest.empty() ? "" : Lower(std::string(rest[0]));
-    if (word == "cancel")
-    {
-        if (!player->HasAtLoginFlag(flag))
-        {
-            handler->PSendSysMessage("You have no {} change waiting.", what);
-            return true;
-        }
-        player->RemoveAtLoginFlag(flag, true);
-        handler->PSendSysMessage("Your {} change was cancelled.", what);
-        return true;
-    }
-    if (!word.empty())
-    {
-        handler->PSendSysMessage("Usage: {}   (offers the {} change at the character selection screen)   or   {} cancel", cmd, what, cmd);
-        return true;
-    }
-    if (player->HasAtLoginFlag(flag))
-    {
-        handler->PSendSysMessage("Your {} change is already waiting: log out to the character selection screen. ({} cancel withdraws it.)", what, cmd);
-        return true;
-    }
-
-    uint32 const cost = sConfigMgr->GetOption<uint32>(key + ".Cost", 0);
-    if (cost && !player->HasEnoughMoney(cost))
-    {
-        handler->PSendSysMessage("A {} change costs {} copper ({} gold).", what, cost, cost / 10000);
-        handler->SetSentErrorMessage(true);
-        return false;
-    }
-    if (cost)
-        player->ModifyMoney(-int32(cost));
-
-    WardrobeCommand::ResetAll(player);            // a temporary look would only confuse the selection screen
-    player->SetAtLoginFlag(flag);
-    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_ADD_AT_LOGIN_FLAG);   // kept even if the server stops before the next save
-    stmt->SetData(0, uint16(flag));
-    stmt->SetData(1, player->GetGUID().GetCounter());
-    CharacterDatabase.Execute(stmt);
-
-    handler->PSendSysMessage("Your {} change is ready. Log out to the CHARACTER SELECTION screen (not just quit): the game will offer the change there and you confirm it in that dialog. {} cancel withdraws it.", what, cmd);
-    if (cost)
-        handler->PSendSysMessage("{} copper was charged; it is not refunded if you cancel.", cost);
-    return true;
 }
 
 // keeps the DATABASE clean: the hair fields are saved by the core, so the real ones are put in for every save and the chosen look comes back a moment later

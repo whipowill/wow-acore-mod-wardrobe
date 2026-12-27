@@ -1,6 +1,6 @@
 # Wardrobe for AzerothCore
 
-An AzerothCore module for allowing players to appear as any race they wish. Also allows on-demand faction, race, and name changes.
+An AzerothCore module for allowing players to appear as any race they wish.
 
 The appearance mirage will reset on logout.
 
@@ -24,22 +24,6 @@ Customize your appearance, until you log out:
 .wardrobe help // get list of options
 ```
 
-Initiate on-demand faction, race, and name changes:
-
-```
-// initiate GM actions
-.changerace
-.changefaction
-.changename
-
-// cancel GM actions
-.changerace cancel
-.changefaction cancel
-.changename cancel
-```
-
-These GM actions are off by default in the server config file.
-
 ## License
 
 Released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0), like most AzerothCore modules.
@@ -48,4 +32,3 @@ Released under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0),
 
 - [AzerothCore](https://www.azerothcore.org/) - the server this module is written for
 - [AzerothCore module guide](https://www.azerothcore.org/wiki/create-a-module) - how modules work
-- [GM commands](https://www.azerothcore.org/wiki/gm-commands) - the commands the race, faction and name change commands mirror (`.character changerace`, `.character changefaction`, `.character rename`)
