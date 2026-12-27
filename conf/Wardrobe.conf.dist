@@ -1,29 +1,29 @@
 [worldserver]
 
 ###################################################################################################
-# WARDROBE: .look (a temporary look, and the real race / faction change)  (change how your character looks, temporarily)
+# WARDROBE: .wardrobe (a temporary look, and the real race / faction change)  (change how your character looks, temporarily)
 ###################################################################################################
 
 #
 # Wardrobe.Look.Enable
-#     Description: Switch the .look command (the TEMPORARY look: race, gender, hair ...) on or off.
+#     Description: Switch the .wardrobe command (the TEMPORARY look: race, gender, hair ...) on or off.
 #     Default:     0
 #
 Wardrobe.Look.Enable = 0
 
 #
 # Wardrobe.Look.LockoutSeconds
-#     Description: After a change of the RACE or GENDER look (.look <race> ..., .look <male|female>, and a reset of such a look) the player has to wait this many seconds
+#     Description: After a change of the RACE or GENDER look (.wardrobe <race> ..., .wardrobe <male|female>, and a reset of such a look) the player has to wait this many seconds
 #                  before the next one: the game client needs a moment to catch up with a changed race and language (changes in quick succession can leave its chat box
 #                  on the wrong language, "You cannot speak that language"). Changes of only hair, color, face, skin or beard (and the numbers form with no race) are never
-#                  locked, and .look info / .look help neither. A whole look in ONE command (.look night elf female 1 2 3 4) is a single change. 0 = no lockout.
+#                  locked, and .wardrobe info / .wardrobe help neither. A whole look in ONE command (.wardrobe night elf female 1 2 3 4) is a single change. 0 = no lockout.
 #     Default:     2
 #
 Wardrobe.Look.LockoutSeconds = 2
 
 #
 # Wardrobe.Cost
-#     Description: What a change costs, in copper (10000 = 1 gold). 0 = free. `.look reset` is always free.
+#     Description: What a change costs, in copper (10000 = 1 gold). 0 = free. `.wardrobe reset` is always free.
 #     Default:     0
 #
 Wardrobe.Cost = 0
@@ -39,7 +39,7 @@ Wardrobe.AllowOppositeFaction = 1
 #
 # Wardrobe.AllowInBattleground
 #     Description: 1 = the command also works inside battlegrounds and arenas. 0 = it does not (there it could make players look like the other team).
-#                  `.look reset` always works. A look chosen before entering stays.
+#                  `.wardrobe reset` always works. A look chosen before entering stays.
 #     Default:     0
 #
 Wardrobe.AllowInBattleground = 0

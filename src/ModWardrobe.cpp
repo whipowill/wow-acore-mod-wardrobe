@@ -1,12 +1,12 @@
-// Wardrobe: `.look ...` is a TEMPORARY look; `.changerace` / `.changefaction` / `.changename` are the REAL changes (offered at the character selection screen).
+// Wardrobe: `.wardrobe ...` is a TEMPORARY look; `.changerace` / `.changefaction` / `.changename` are the REAL changes (offered at the character selection screen).
 //
-// .look: change how your character looks (race, gender, hair ...), temporarily.
+// .wardrobe: change how your character looks (race, gender, hair ...), temporarily.
 //
-//   .look <race> [male|female]     .look orc female        .look blood elf         (also gives a random valid hair / face / skin for that race)
-//   .look <male|female>            same race, other gender
-//   .look random                   a random valid hair, face, skin ... for the look you have now
-//   .look hair|color|face|skin|beard [number]     change just that part (no number = a random valid one); the valid numbers are listed when you give a wrong one
-//   .look reset                    back to your real look
+//   .wardrobe <race> [male|female]     .wardrobe orc female        .wardrobe blood elf         (also gives a random valid hair / face / skin for that race)
+//   .wardrobe <male|female>            same race, other gender
+//   .wardrobe random                   a random valid hair, face, skin ... for the look you have now
+//   .wardrobe hair|color|face|skin|beard [number]     change just that part (no number = a random valid one); the valid numbers are listed when you give a wrong one
+//   .wardrobe reset                    back to your real look
 //
 // The race / gender is the MODEL (the display id from the game's own ChrRaces data). Hair, face, skin, hair color and facial hair are the character's
 // PLAYER_BYTES fields, validated against the game's CharSections data for the race and gender you look like.
@@ -172,18 +172,18 @@ namespace
         p->SetByteValue(PLAYER_BYTES_2, 0, f.facial);
     }
 
-    // .look help: everything the command can do, plus what this server allows
+    // .wardrobe help: everything the command can do, plus what this server allows
     void Help(ChatHandler* handler)
     {
-        handler->SendSysMessage("|cff66ccff.look|r changes how your character looks. It is temporary: it ends when you log out, and .look reset ends it now.");
-        handler->SendSysMessage("  .look <race> [male|female]    e.g.  .look orc female   .look blood elf   (gives a random valid hair / face / skin for that race)");
-        handler->SendSysMessage("  .look <race> [male|female] <skin> <face> <hair> <color> <facial>    everything in one go, e.g.  .look night elf female 1 2 3 4   (give as many numbers as you like, in this order; .look info lists the valid ones)");
-        handler->SendSysMessage("  .look <skin> <face> <hair> <color> <facial>                          just the numbers, for the look you have now");
-        handler->SendSysMessage("  .look <male|female>           keep the race you look like now, change the gender");
-        handler->SendSysMessage("  .look random                  a random valid hair, face, skin ... for the look you have now");
-        handler->SendSysMessage("  .look hair|color|face|skin|beard [number]    change one part (\"facial hair\" = beard). No number = a random valid one; a wrong number lists the valid ones");
-        handler->SendSysMessage("  .look info                    your current numbers: race, gender, skin, face, hair, hair color, facial hair (and the valid choices)");
-        handler->SendSysMessage("  .look reset                   back to your real look (always free)");
+        handler->SendSysMessage("|cff66ccff.wardrobe|r changes how your character looks. It is temporary: it ends when you log out, and .wardrobe reset ends it now.");
+        handler->SendSysMessage("  .wardrobe <race> [male|female]    e.g.  .wardrobe orc female   .wardrobe blood elf   (gives a random valid hair / face / skin for that race)");
+        handler->SendSysMessage("  .wardrobe <race> [male|female] <skin> <face> <hair> <color> <facial>    everything in one go, e.g.  .wardrobe night elf female 1 2 3 4   (give as many numbers as you like, in this order; .wardrobe info lists the valid ones)");
+        handler->SendSysMessage("  .wardrobe <skin> <face> <hair> <color> <facial>                          just the numbers, for the look you have now");
+        handler->SendSysMessage("  .wardrobe <male|female>           keep the race you look like now, change the gender");
+        handler->SendSysMessage("  .wardrobe random                  a random valid hair, face, skin ... for the look you have now");
+        handler->SendSysMessage("  .wardrobe hair|color|face|skin|beard [number]    change one part (\"facial hair\" = beard). No number = a random valid one; a wrong number lists the valid ones");
+        handler->SendSysMessage("  .wardrobe info                    your current numbers: race, gender, skin, face, hair, hair color, facial hair (and the valid choices)");
+        handler->SendSysMessage("  .wardrobe reset                   back to your real look (always free)");
         handler->SendSysMessage("Races: human, orc, dwarf, night elf, undead, tauren, gnome, troll, blood elf, draenei.");
         handler->SendSysMessage("'beard' is the facial hair slot: beards, horns, tusks, earrings or markings, depending on the race.");
         uint32 const cost = sConfigMgr->GetOption<uint32>("Wardrobe.Cost", 0);
@@ -192,9 +192,9 @@ namespace
             sConfigMgr->GetOption<bool>("Wardrobe.AllowOppositeFaction", true) ? "allowed" : "not allowed",
             sConfigMgr->GetOption<bool>("Wardrobe.AllowInBattleground", false) ? "allowed" : "not allowed");
         auto const on = [](char const* key) { return sConfigMgr->GetOption<bool>(key, false) ? "ON" : "off"; };
-        handler->PSendSysMessage("Switched on here: .look {} | .changerace {} | .changefaction {} | .changename {}", on("Wardrobe.Look.Enable"), on("Wardrobe.ChangeRace.Enable"),
+        handler->PSendSysMessage("Switched on here: .wardrobe {} | .changerace {} | .changefaction {} | .changename {}", on("Wardrobe.Look.Enable"), on("Wardrobe.ChangeRace.Enable"),
             on("Wardrobe.ChangeFaction.Enable"), on("Wardrobe.ChangeName.Enable"));
-        handler->SendSysMessage("Not possible while mounted, shapeshifted or transformed. .look never changes your real race, gender, faction or spells.");
+        handler->SendSysMessage("Not possible while mounted, shapeshifted or transformed. .wardrobe never changes your real race, gender, faction or spells.");
         handler->SendSysMessage("|cff66ccffThe REAL change|r (permanent, like the paid service): .changerace / .changefaction / .changename, then log out to the character selection screen and confirm there. Add 'cancel' to withdraw it.");
     }
 
@@ -224,7 +224,7 @@ namespace
     }
 
     // REPUTATION / FACTION COLORS. The client works out the standings (and with them the colors of friendly / hostile NPCs) from the race value it holds, and only redoes that when
-    // it gets the reputation list again: after `.look reset` (or a look of the same faction) the race was right again but your own faction's NPCs stayed red and the reputation
+    // it gets the reputation list again: after `.wardrobe reset` (or a look of the same faction) the race was right again but your own faction's NPCs stayed red and the reputation
     // panel stayed Hostile until a relog (seen in testing; the server's values were never wrong). So the list is sent again a moment after the race value changed back.
     void ScheduleReputationRefresh(Player* player)
     {
@@ -296,8 +296,8 @@ namespace
 
     void Usage(ChatHandler* handler)
     {
-        handler->SendSysMessage("Usage: .look <race> [male|female] [skin face hair color facial]   .look <male|female>   .look random   .look reset   .look help");
-        handler->SendSysMessage("       .look hair|color|face|skin|beard [number]   (no number = a random valid one)");
+        handler->SendSysMessage("Usage: .wardrobe <race> [male|female] [skin face hair color facial]   .wardrobe <male|female>   .wardrobe random   .wardrobe reset   .wardrobe help");
+        handler->SendSysMessage("       .wardrobe hair|color|face|skin|beard [number]   (no number = a random valid one)");
         handler->SendSysMessage("Races: human, orc, dwarf, night elf, undead, tauren, gnome, troll, blood elf, draenei. The look lasts until you log out.");
     }
 }
@@ -315,7 +315,7 @@ public:
     {
         static ChatCommandTable commandTable =
         {
-            { "look",          HandleLook,          SEC_PLAYER, Console::No },
+            { "wardrobe",      HandleLook,          SEC_PLAYER, Console::No },
             { "changerace",    HandleChangeRace,    SEC_PLAYER, Console::No },
             { "changefaction", HandleChangeFaction, SEC_PLAYER, Console::No },
             { "changename",    HandleChangeName,    SEC_PLAYER, Console::No },
@@ -372,10 +372,10 @@ public:
             return false;
         if (!sConfigMgr->GetOption<bool>("Wardrobe.Look.Enable", false))
         {
-            handler->SendSysMessage("Changing your look (.look) is switched off on this server.");
+            handler->SendSysMessage("Changing your look (.wardrobe) is switched off on this server.");
             return true;
         }
-        if (args.empty())                   // plain .look is the same as .look help
+        if (args.empty())                   // plain .wardrobe is the same as .wardrobe help
         {
             Help(handler);
             return true;
@@ -385,7 +385,7 @@ public:
         for (std::string_view a : args)
             words.push_back(Lower(std::string(a)));
 
-        // two-word names of a part: "facial hair" -> facialhair, "hair color" -> haircolor, "hair style" -> hair (so ".look facial hair 2" works like ".look beard 2")
+        // two-word names of a part: "facial hair" -> facialhair, "hair color" -> haircolor, "hair style" -> hair (so ".wardrobe facial hair 2" works like ".wardrobe beard 2")
         if (words.size() >= 2 && words[0] == "facial" && words[1] == "hair")
             words.erase(words.begin() + 1), words[0] = "facialhair";
         else if (words.size() >= 2 && words[0] == "hair" && words[1] == "color")
@@ -427,7 +427,7 @@ public:
 
         if (!sConfigMgr->GetOption<bool>("Wardrobe.AllowInBattleground", false) && (player->InBattleground() || player->InArena()))
         {
-            handler->SendSysMessage("You cannot change your look in a battleground or arena. (.look reset still works.)");
+            handler->SendSysMessage("You cannot change your look in a battleground or arena. (.wardrobe reset still works.)");
             handler->SetSentErrorMessage(true);
             return false;
         }
@@ -505,7 +505,7 @@ public:
                     return fail("hair color", valid);
                 f.color = v;
             }
-            else   // beard / facial hair (".look beard", ".look facialhair", ".look facial", ".look facial hair")
+            else   // beard / facial hair (".wardrobe beard", ".wardrobe facialhair", ".wardrobe facial", ".wardrobe facial hair")
             {
                 auto const valid = Values(beards, true, [](CharSectionsEntry const*) { return true; });
                 uint8 const v = hasNumber ? uint8(wanted) : Random(valid);
@@ -523,11 +523,11 @@ public:
             if (cost)
                 player->ModifyMoney(-int32(cost));
             Put(player, look, f);
-            handler->PSendSysMessage("Done: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .look reset puts it back.", f.skin, f.face, f.hair, f.color, f.facial);
+            handler->PSendSysMessage("Done: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .wardrobe reset puts it back.", f.skin, f.face, f.hair, f.color, f.facial);
             return true;
         }
 
-        // ------------------------------------------------------------ race and / or gender, with optional numbers: .look night elf female 1 2 3 4
+        // ------------------------------------------------------------ race and / or gender, with optional numbers: .wardrobe night elf female 1 2 3 4
         // The numbers are, in this order: skin, face, hair style, hair color, facial hair (as many as you give; the rest stays / is random).
         std::string raceWord;
         int gender = -1;                                            // -1 = keep the gender you look like now
@@ -697,7 +697,7 @@ public:
             Put(player, again, f);
             if (!sameAsShown)
                 g_lastChangeMs[player->GetGUID()] = NowMs();
-            handler->PSendSysMessage("Done: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .look reset puts it back.", f.skin, f.face, f.hair, f.color, f.facial);
+            handler->PSendSysMessage("Done: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .wardrobe reset puts it back.", f.skin, f.face, f.hair, f.color, f.facial);
             return true;
         }
 
@@ -721,16 +721,16 @@ public:
         if (!sameAsShown)
             g_lastChangeMs[player->GetGUID()] = NowMs();        // only a race / gender change needs the wait
         if (nums.empty())
-            handler->PSendSysMessage("You now look like a {} {} with random hair. It lasts until you log out; .look hair / color / face / skin / beard / random change the details, .look reset puts it back.",
+            handler->PSendSysMessage("You now look like a {} {} with random hair. It lasts until you log out; .wardrobe hair / color / face / skin / beard / random change the details, .wardrobe reset puts it back.",
                 useGender == GENDER_FEMALE ? "female" : "male", raceShown);
         else
-            handler->PSendSysMessage("You now look like a {} {}: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .look reset puts it back.",
+            handler->PSendSysMessage("You now look like a {} {}: skin {}, face {}, hair {} (color {}), facial hair {}. It lasts until you log out; .wardrobe reset puts it back.",
                 useGender == GENDER_FEMALE ? "female" : "male", raceShown, f.skin, f.face, f.hair, f.color, f.facial);
         return true;
     }
 };
 
-// .look info: the numbers of the look you have now (and the real ones when they differ), with the valid choices for this race and gender
+// .wardrobe info: the numbers of the look you have now (and the real ones when they differ), with the valid choices for this race and gender
 void Info(ChatHandler* handler, Player* player)
 {
     uint8 const realRace = player->getRace(true);
@@ -759,7 +759,7 @@ void Info(ChatHandler* handler, Player* player)
     bool const changedModel = shownRace != realRace || shownGender != realGender;
     bool const changedFeatures = look && look->featuresChanged;
     if (changedModel || changedFeatures)
-        handler->PSendSysMessage("You look like a {} {} (really: a {} {}). It lasts until you log out; .look reset puts it back.", genderName(shownGender), raceName(shownRace),
+        handler->PSendSysMessage("You look like a {} {} (really: a {} {}). It lasts until you log out; .wardrobe reset puts it back.", genderName(shownGender), raceName(shownRace),
             genderName(realGender), raceName(realRace));
     else
         handler->PSendSysMessage("You look like yourself: a {} {}.", genderName(realGender), raceName(realRace));

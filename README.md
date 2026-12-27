@@ -9,19 +9,19 @@ The appearance mirage will reset on logout.
 Customize your appearance, until you log out:
 
 ```
-.look <male|female> // same race, new gender
-.look <race> // new race, same gender
-.look <race> [male|female] // new race, new gender
-.look <race> [male|female] <skin> <face> <hair> <color> <facial> // set number values for params
+.wardrobe <male|female> // same race, new gender
+.wardrobe <race> // new race, same gender
+.wardrobe <race> [male|female] // new race, new gender
+.wardrobe <race> [male|female] <skin> <face> <hair> <color> <facial> // set number values for params
 
-.look <skin> <face> <hair> <color> <facial> // change number values of current form
-.look hair|color|face|skin|beard [number] // change just that part
-.look info // view your current numbers
+.wardrobe <skin> <face> <hair> <color> <facial> // change number values of current form
+.wardrobe hair|color|face|skin|beard [number] // change just that part
+.wardrobe info // view your current numbers
 
-.look random // random appearance
-.look reset // go back to your real look
+.wardrobe random // random appearance
+.wardrobe reset // go back to your real look
 
-.look help // get list of options
+.wardrobe help // get list of options
 ```
 
 Initiate on-demand faction, race, and name changes:
